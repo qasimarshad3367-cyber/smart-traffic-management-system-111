@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}About Project - Smart Traffic Management System{% endblock %}
+
+{% block page_title %}Project Synopsis & Evaluation Metadata{% endblock %}
+{% block page_subtitle %}Final-Year Major Project Evaluation Details (Sprint-I Demonstration){% endblock %}
+
+{% block content %}
+<!-- Metadata Header Banner Card -->
+<div class="card" style="margin-bottom: 28px; background: linear-gradient(135deg, rgba(30, 41, 59, 0.9), rgba(15, 23, 42, 0.95)); border-left: 4px solid var(--primary);">
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px;">
+    <div>
+      <div style="font-size: 0.8rem; font-weight: 700; color: var(--accent-cyan); letter-spacing: 0.05em; text-transform: uppercase;">
+        Approved Academic Project
+      </div>
+      <h2 style="font-family: var(--font-heading); font-size: 1.5rem; color: #fff; margin-top: 4px;">
+        Smart Traffic Management System for Urban Congestion
+      </h2>
+      <div style="display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap;">
+        <span class="badge badge-low"><i class="fa-solid fa-microchip"></i> Domain: Internet of Things (IoT)</span>
+        <span class="badge badge-medium">Sprint-I Prototype</span>
+        <span class="badge badge-low">Software-First Architecture</span>
+      </div>
+    </div>
+
+    <div style="background: rgba(0,0,0,0.3); padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid var(--bg-card-border); font-size: 0.85rem;">
+      <div style="color: var(--text-muted); margin-bottom: 4px;">Team: <strong style="color: #fff;">Insight Engineers</strong></div>
+      <div style="color: var(--text-muted); margin-bottom: 4px;">Members: <strong style="color: #fff;">Swasti Jain, Sanyam Kothari, Saksham Sharma</strong></div>
+      <div style="color: var(--text-muted);">Guide: <strong style="color: #fff;">Ms. Rekha Dhivrani</strong></div>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom: 28px;">
+
+  <!-- Problem Statement Card -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-circle-exclamation" style="color: var(--status-high);"></i> Problem Statement</span>
+    </div>
+    <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+      Urban traffic congestion causes increased travel time, fuel consumption, environmental pollution, emergency delays, and inefficient utilization of existing road capacity. Conventional fixed-time traffic signals operate on static pre-configured interval timers that fail to adapt effectively to dynamic, asymmetric traffic density fluctuations. The proposed system demonstrates a smart traffic management approach that dynamically analyzes traffic conditions and optimizes signal priority and green light duration.
+    </p>
+  </div>
+
+  <!-- Objectives Card -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-bullseye" style="color: var(--status-low);"></i> Project Objectives</span>
+    </div>
+    <ul style="font-size: 0.86rem; color: var(--text-muted); line-height: 1.7; padding-left: 18px;">
+      <li>Monitor traffic density conditions at a 4-road urban junction.</li>
+      <li>Collect traffic counts using simulated input representing IoT sensor nodes.</li>
+      <li>Classify traffic density levels (LOW, MEDIUM, HIGH) deterministically.</li>
+      <li>Dynamically prioritize roads based on vehicle density & waiting duration.</li>
+      <li>Allocate signal green timing proportional to demand (10s, 20s, 30s).</li>
+      <li>Provide a real-time monitoring dashboard for traffic control authorities.</li>
+      <li>Log historical traffic readings for pattern analysis.</li>
+      <li>Design an IoT-ready software architecture for future ESP32 integration.</li>
+    </ul>
+  </div>
+
+</div>
+
+<!-- System Methodology Diagram Card -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="card-title">
+    <span><i class="fa-solid fa-diagram-next" style="color: var(--accent-cyan);"></i> Execution Methodology</span>
+  </div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; text-align: center; margin-top: 16px;">
+    <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; flex: 1; min-width: 120px; font-size: 0.8rem; border: 1px solid var(--bg-card-border);">
+      <div style="color: var(--accent-cyan); font-weight: 700;">1. Data Collection</div>
+      <div style="color: var(--text-dim); margin-top: 4px;">Simulated IoT Inputs</div>
+    </div>
+    <i class="fa-solid fa-arrow-right" style="color: var(--text-dim);"></i>
+    <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; flex: 1; min-width: 120px; font-size: 0.8rem; border: 1px solid var(--bg-card-border);">
+      <div style="color: var(--primary); font-weight: 700;">2. Classification</div>
+      <div style="color: var(--text-dim); margin-top: 4px;">LOW / MED / HIGH</div>
+    </div>
+    <i class="fa-solid fa-arrow-right" style="color: var(--text-dim);"></i>
+    <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; flex: 1; min-width: 120px; font-size: 0.8rem; border: 1px solid var(--bg-card-border);">
+      <div style="color: var(--status-medium); font-weight: 700;">3. Priority Score</div>
+      <div style="color: var(--text-dim); margin-top: 4px;">Starvation Avoidance</div>
+    </div>
+    <i class="fa-solid fa-arrow-right" style="color: var(--text-dim);"></i>
+    <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; flex: 1; min-width: 120px; font-size: 0.8rem; border: 1px solid var(--bg-card-border);">
+      <div style="color: var(--status-low); font-weight: 700;">4. Signal Opt.</div>
+      <div style="color: var(--text-dim); margin-top: 4px;">Green Time Alloc</div>
+    </div>
+    <i class="fa-solid fa-arrow-right" style="color: var(--text-dim);"></i>
+    <div style="background: rgba(255,255,255,0.04); padding: 12px; border-radius: 8px; flex: 1; min-width: 120px; font-size: 0.8rem; border: 1px solid var(--bg-card-border);">
+      <div style="color: #a855f7; font-weight: 700;">5. Monitoring</div>
+      <div style="color: var(--text-dim); margin-top: 4px;">Dashboard & Logs</div>
+    </div>
+  </div>
+</div>
+
+<!-- Novelty Statement & Future Scope Grid -->
+<div class="grid-2">
+
+  <!-- Academic Novelty Statement -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-lightbulb" style="color: var(--status-medium);"></i> Novelty & Implementation Focus</span>
+    </div>
+    <blockquote style="border-left: 3px solid var(--primary); padding-left: 16px; font-style: italic; color: var(--text-main); font-size: 0.88rem; line-height: 1.6;">
+      "The proposed prototype focuses on integrating traffic-density analysis, dynamic signal prioritization, simulation-based testing, and an IoT-ready monitoring architecture into a single cohesive software prototype. The architecture allows simulated traffic input during initial development and evaluation, while featuring an explicit endpoint ready to accept real sensor telemetry from ESP32 microcontrollers."
+    </blockquote>
+  </div>
+
+  <!-- Future Scope (10 Points) -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-rocket" style="color: var(--primary);"></i> Future Scope (Phase-II Roadmap)</span>
+    </div>
+    <ol style="font-size: 0.84rem; color: var(--text-muted); line-height: 1.6; padding-left: 16px;">
+      <li>Physical ESP32 microcontroller hardware deployment.</li>
+      <li>Infrared (IR) & Ultrasonic vehicle detection sensors.</li>
+      <li>Real-time MQTT protocol communication broker.</li>
+      <li>GPS-based traffic data integration.</li>
+      <li>CCTV & Computer Vision (YOLO) vehicle counting.</li>
+      <li>Machine learning traffic density forecasting models.</li>
+      <li>Emergency vehicle priority override (Ambulances, Fire engines).</li>
+      <li>Cloud deployment (AWS / Google Cloud IoT Core).</li>
+      <li>Multi-junction corridor coordination.</li>
+      <li>Real-world calibration using metropolitan traffic datasets.</li>
+    </ol>
+  </div>
+
+</div>
+{% endblock %}

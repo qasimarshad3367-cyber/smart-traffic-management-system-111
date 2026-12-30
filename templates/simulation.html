@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Simulation - Smart Traffic Management System{% endblock %}
+
+{% block page_title %}Traffic Simulation Studio{% endblock %}
+{% block page_subtitle %}Manually inject vehicle counts per road to simulate real-time IoT sensor inputs{% endblock %}
+
+{% block content %}
+<!-- Global Presets Toolbar -->
+<div class="card" style="margin-bottom: 24px; padding: 16px 24px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div>
+      <h3 style="font-size: 1rem; color: #fff; font-weight: 600;"><i class="fa-solid fa-sliders" style="color: var(--accent-cyan);"></i> Quick Scenario Presets</h3>
+      <p style="font-size: 0.8rem; color: var(--text-muted);">Simulate peak traffic hours, sudden bottlenecks, or light off-peak traffic across junction.</p>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn btn-secondary btn-sm" onclick="applyPreset([2, 1, 3, 1])">Off-Peak (All Low)</button>
+      <button class="btn btn-secondary btn-sm" onclick="applyPreset([12, 4, 3, 2])">Road 1 Bottleneck (12)</button>
+      <button class="btn btn-secondary btn-sm" onclick="applyPreset([4, 2, 15, 3])">Road 3 Rush Hour (15)</button>
+      <button class="btn btn-danger btn-sm" onclick="applyPreset([0, 0, 0, 0])"><i class="fa-solid fa-rotate-left"></i> Reset All</button>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Interactive Road Input Cards -->
+<div class="grid-2">
+
+  <!-- Road 1 Control -->
+  <div class="card sim-road-box" id="sim-box-1">
+    <div class="card-title">
+      <span>Road 1 (North)</span>
+      <span class="badge badge-low" id="sim-badge-1">LOW</span>
+    </div>
+
+    <div class="sim-counter-display" id="sim-count-1">0</div>
+
+    <div class="btn-group" style="margin-bottom: 16px;">
+      <button class="btn btn-secondary" onclick="adjustCount(1, -1)">[ - ]</button>
+      <button class="btn btn-secondary" onclick="adjustCount(1, 1)">[ + ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(1, 1)">[ +1 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(1, 5)">[ +5 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(1, 10)">[ +10 ]</button>
+      <button class="btn btn-secondary" onclick="setCount(1, 0)">[ Reset ]</button>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">Direct Count Input</span>
+      <input type="number" min="0" id="input-count-1" value="0" style="width: 80px; padding: 4px 8px; border-radius: 6px; background: #070a12; border: 1px solid var(--bg-card-border); color: #fff; text-align: center;" onchange="setCount(1, parseInt(this.value) || 0)">
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Calculated Priority</span>
+      <span class="stat-value" id="sim-priority-1">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Allocated Green Time</span>
+      <span class="stat-value" id="sim-greentime-1">10 sec</span>
+    </div>
+  </div>
+
+  <!-- Road 2 Control -->
+  <div class="card sim-road-box" id="sim-box-2">
+    <div class="card-title">
+      <span>Road 2 (East)</span>
+      <span class="badge badge-low" id="sim-badge-2">LOW</span>
+    </div>
+
+    <div class="sim-counter-display" id="sim-count-2">0</div>
+
+    <div class="btn-group" style="margin-bottom: 16px;">
+      <button class="btn btn-secondary" onclick="adjustCount(2, -1)">[ - ]</button>
+      <button class="btn btn-secondary" onclick="adjustCount(2, 1)">[ + ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(2, 1)">[ +1 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(2, 5)">[ +5 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(2, 10)">[ +10 ]</button>
+      <button class="btn btn-secondary" onclick="setCount(2, 0)">[ Reset ]</button>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">Direct Count Input</span>
+      <input type="number" min="0" id="input-count-2" value="0" style="width: 80px; padding: 4px 8px; border-radius: 6px; background: #070a12; border: 1px solid var(--bg-card-border); color: #fff; text-align: center;" onchange="setCount(2, parseInt(this.value) || 0)">
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Calculated Priority</span>
+      <span class="stat-value" id="sim-priority-2">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Allocated Green Time</span>
+      <span class="stat-value" id="sim-greentime-2">10 sec</span>
+    </div>
+  </div>
+
+  <!-- Road 3 Control -->
+  <div class="card sim-road-box" id="sim-box-3">
+    <div class="card-title">
+      <span>Road 3 (South)</span>
+      <span class="badge badge-low" id="sim-badge-3">LOW</span>
+    </div>
+
+    <div class="sim-counter-display" id="sim-count-3">0</div>
+
+    <div class="btn-group" style="margin-bottom: 16px;">
+      <button class="btn btn-secondary" onclick="adjustCount(3, -1)">[ - ]</button>
+      <button class="btn btn-secondary" onclick="adjustCount(3, 1)">[ + ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(3, 1)">[ +1 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(3, 5)">[ +5 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(3, 10)">[ +10 ]</button>
+      <button class="btn btn-secondary" onclick="setCount(3, 0)">[ Reset ]</button>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">Direct Count Input</span>
+      <input type="number" min="0" id="input-count-3" value="0" style="width: 80px; padding: 4px 8px; border-radius: 6px; background: #070a12; border: 1px solid var(--bg-card-border); color: #fff; text-align: center;" onchange="setCount(3, parseInt(this.value) || 0)">
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Calculated Priority</span>
+      <span class="stat-value" id="sim-priority-3">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Allocated Green Time</span>
+      <span class="stat-value" id="sim-greentime-3">10 sec</span>
+    </div>
+  </div>
+
+  <!-- Road 4 Control -->
+  <div class="card sim-road-box" id="sim-box-4">
+    <div class="card-title">
+      <span>Road 4 (West)</span>
+      <span class="badge badge-low" id="sim-badge-4">LOW</span>
+    </div>
+
+    <div class="sim-counter-display" id="sim-count-4">0</div>
+
+    <div class="btn-group" style="margin-bottom: 16px;">
+      <button class="btn btn-secondary" onclick="adjustCount(4, -1)">[ - ]</button>
+      <button class="btn btn-secondary" onclick="adjustCount(4, 1)">[ + ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(4, 1)">[ +1 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(4, 5)">[ +5 ]</button>
+      <button class="btn btn-primary" onclick="adjustCount(4, 10)">[ +10 ]</button>
+      <button class="btn btn-secondary" onclick="setCount(4, 0)">[ Reset ]</button>
+    </div>
+
+    <div class="stat-row">
+      <span class="stat-label">Direct Count Input</span>
+      <input type="number" min="0" id="input-count-4" value="0" style="width: 80px; padding: 4px 8px; border-radius: 6px; background: #070a12; border: 1px solid var(--bg-card-border); color: #fff; text-align: center;" onchange="setCount(4, parseInt(this.value) || 0)">
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Calculated Priority</span>
+      <span class="stat-value" id="sim-priority-4">0</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Allocated Green Time</span>
+      <span class="stat-value" id="sim-greentime-4">10 sec</span>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/simulation.js') }}"></script>
+{% endblock %}

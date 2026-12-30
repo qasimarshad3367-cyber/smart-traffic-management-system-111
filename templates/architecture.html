@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Architecture & IoT Integration - Smart Traffic Management System{% endblock %}
+
+{% block page_title %}IoT-Ready System Architecture{% endblock %}
+{% block page_subtitle %}Clear separation between current software prototype and future ESP32 physical sensor integration{% endblock %}
+
+{% block content %}
+<!-- System Data Flow Comparison Grid -->
+<div class="grid-2" style="margin-bottom: 28px;">
+
+  <!-- Current Prototype Architecture Card -->
+  <div class="card" style="border-top: 4px solid var(--primary);">
+    <div class="card-title">
+      <span><i class="fa-solid fa-laptop-code" style="color: var(--primary);"></i> Current Architecture (Sprint-I Software Prototype)</span>
+      <span class="badge badge-low">SIMULATION MODE</span>
+    </div>
+
+    <div style="margin: 16px 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;">
+      <p>The current working prototype uses an interactive web simulation studio to emulate vehicle counts on a 4-road urban junction.</p>
+    </div>
+
+    <div style="background: #070a12; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--bg-card-border); font-size: 0.85rem; font-family: var(--font-mono);">
+      <div style="color: var(--accent-cyan); font-weight: 600;">SIMULATED VEHICLE INPUT (Web Controls / Presets)</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ AJAX / JSON HTTP POST</div>
+      <div style="color: var(--primary); font-weight: 600;">FLASK BACKEND REST API (/api/traffic/update)</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ Rule Processing</div>
+      <div style="color: var(--status-medium); font-weight: 600;">TRAFFIC ANALYZER & SIGNAL OPTIMIZER</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ State Transitions & SQLite Logging</div>
+      <div style="color: var(--status-low); font-weight: 600;">REAL-TIME DASHBOARD & CHART ANALYTICS</div>
+    </div>
+  </div>
+
+  <!-- Future IoT Hardware Architecture Card -->
+  <div class="card" style="border-top: 4px solid var(--accent-cyan);">
+    <div class="card-title">
+      <span><i class="fa-solid fa-microchip" style="color: var(--accent-cyan);"></i> Future IoT Hardware Integration</span>
+      <span class="badge badge-medium">HARDWARE READY</span>
+    </div>
+
+    <div style="margin: 16px 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.6;">
+      <p>Designed with hardware-ready abstraction. Real IR / Ultrasonic sensors connected to ESP32 microcontrollers send sensor readings over Wi-Fi.</p>
+    </div>
+
+    <div style="background: #070a12; padding: 20px; border-radius: var(--radius-md); border: 1px solid var(--bg-card-border); font-size: 0.85rem; font-family: var(--font-mono);">
+      <div style="color: #a855f7; font-weight: 600;">IR / ULTRASONIC VEHICLE SENSORS</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ GPIO Pin Digital Pulse</div>
+      <div style="color: var(--accent-cyan); font-weight: 600;">ESP32 MICROCONTROLLER (Wi-Fi Transmitter)</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ HTTP POST / MQTT Payload</div>
+      <div style="color: var(--primary); font-weight: 600;">FLASK IoT ENDPOINT (/api/iot/sensor-data)</div>
+      <div style="text-align: center; color: var(--text-dim); margin: 6px 0;">↓ Processed Identically</div>
+      <div style="color: var(--status-low); font-weight: 600;">DYNAMIC SIGNAL OPTIMIZATION & DASHBOARD</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- IoT Sensor Ingestion Specification Card -->
+<div class="card" style="margin-bottom: 28px;">
+  <div class="card-title">
+    <span><i class="fa-solid fa-code" style="color: var(--primary);"></i> Dedicated IoT Ingestion API Endpoint Specification</span>
+    <code>POST /api/iot/sensor-data</code>
+  </div>
+
+  <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 16px;">
+    ESP32 devices placed at each road approach transmit vehicle counts to this endpoint. The backend processes sensor data through the exact same optimization engine.
+  </p>
+
+  <div class="grid-2">
+    <div>
+      <div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 6px;">JSON Request Payload Format:</div>
+      <pre>{
+  "device_id": "ESP32_JUNCTION_01",
+  "road_id": 1,
+  "vehicle_count": 8,
+  "timestamp": "2026-08-20T16:00:00Z"
+}</pre>
+    </div>
+
+    <div>
+      <div style="font-weight: 600; font-size: 0.85rem; color: #fff; margin-bottom: 6px;">ESP32 C++ / Arduino HTTP Client Snippet:</div>
+      <pre>HTTPClient http;
+http.begin("http://192.168.1.100:5000/api/iot/sensor-data");
+http.addHeader("Content-Type", "application/json");
+String json = "{\"device_id\":\"ESP32_R1\",\"road_id\":1,\"vehicle_count\":" + String(count) + "}";
+int httpResponseCode = http.POST(json);
+http.end();</pre>
+    </div>
+  </div>
+
+  <!-- Interactive Test Runner for IoT Endpoint -->
+  <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--bg-card-border);">
+    <div style="font-weight: 600; font-size: 0.9rem; color: #fff; margin-bottom: 10px;">
+      <i class="fa-solid fa-flask" style="color: var(--accent-cyan);"></i> Interactive Test ESP32 Sensor Transmission:
+    </div>
+    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+      <label style="font-size: 0.85rem; color: var(--text-muted);">Road ID:</label>
+      <select id="iot-test-road" style="padding: 6px 12px; border-radius: 6px; background: #070a12; color: #fff; border: 1px solid var(--bg-card-border);">
+        <option value="1">Road 1 (North)</option>
+        <option value="2">Road 2 (East)</option>
+        <option value="3">Road 3 (South)</option>
+        <option value="4">Road 4 (West)</option>
+      </select>
+
+      <label style="font-size: 0.85rem; color: var(--text-muted);">Vehicle Count:</label>
+      <input type="number" id="iot-test-count" value="9" min="0" style="width: 70px; padding: 6px; border-radius: 6px; background: #070a12; color: #fff; border: 1px solid var(--bg-card-border); text-align: center;">
+
+      <button class="btn btn-primary btn-sm" onclick="sendTestIotData()"><i class="fa-solid fa-paper-plane"></i> Send Test Sensor Packet</button>
+    </div>
+    <div id="iot-test-response" style="margin-top: 12px; font-family: var(--font-mono); font-size: 0.82rem; color: var(--status-low); display: none;"></div>
+  </div>
+
+</div>
+
+<script>
+async function sendTestIotData() {
+  const roadId = parseInt(document.getElementById('iot-test-road').value);
+  const count = parseInt(document.getElementById('iot-test-count').value);
+  const resDiv = document.getElementById('iot-test-response');
+
+  try {
+    const res = await fetch('/api/iot/sensor-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        device_id: "ESP32_DEMO_NODE",
+        road_id: roadId,
+        vehicle_count: count,
+        timestamp: new Date().toISOString()
+      })
+    });
+    const data = await res.json();
+    resDiv.style.display = 'block';
+    if (res.ok) {
+      resDiv.style.color = 'var(--status-low)';
+      resDiv.innerText = `[201 SUCCESS] ${data.message} | State: Road ${data.junction_state.active_road_id} is GREEN`;
+      showToast(`ESP32 sensor data received for Road ${roadId}!`, 'success');
+    } else {
+      resDiv.style.color = 'var(--status-high)';
+      resDiv.innerText = `[ERROR] ${data.message}`;
+    }
+  } catch (err) {
+    resDiv.style.display = 'block';
+    resDiv.style.color = 'var(--status-high)';
+    resDiv.innerText = `[NETWORK ERROR] ${err.message}`;
+  }
+}
+</script>
+{% endblock %}

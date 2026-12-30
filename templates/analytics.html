@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - Smart Traffic Management System{% endblock %}
+
+{% block page_title %}Traffic Analytics & Historical Data{% endblock %}
+{% block page_subtitle %}Aggregated metrics, congestion pattern distribution, and database event logging{% endblock %}
+
+{% block content %}
+<!-- Analytics Summary Cards Header -->
+<div class="grid-4" style="margin-bottom: 24px;">
+  <div class="card">
+    <div style="font-size: 0.8rem; color: var(--text-muted);">Total DB Readings</div>
+    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 700; color: var(--primary);" id="stat-total-readings">0</div>
+  </div>
+  <div class="card">
+    <div style="font-size: 0.8rem; color: var(--text-muted);">HIGH Congestion Events</div>
+    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 700; color: var(--status-high);" id="stat-high-events">0</div>
+  </div>
+  <div class="card">
+    <div style="font-size: 0.8rem; color: var(--text-muted);">MEDIUM Congestion Events</div>
+    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 700; color: var(--status-medium);" id="stat-medium-events">0</div>
+  </div>
+  <div class="card">
+    <div style="font-size: 0.8rem; color: var(--text-muted);">LOW Congestion Events</div>
+    <div style="font-family: var(--font-mono); font-size: 1.8rem; font-weight: 700; color: var(--status-low);" id="stat-low-events">0</div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="grid-2" style="margin-bottom: 28px;">
+  <!-- Bar Chart: Avg Vehicles per Road -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-chart-bar" style="color: var(--primary);"></i> Average Vehicles per Road</span>
+      <button class="btn btn-secondary btn-sm" onclick="loadAnalyticsData()"><i class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+    </div>
+    <div style="height: 260px; position: relative;">
+      <canvas id="chart-avg-vehicles"></canvas>
+    </div>
+  </div>
+
+  <!-- Doughnut Chart: Congestion Distribution -->
+  <div class="card">
+    <div class="card-title">
+      <span><i class="fa-solid fa-chart-pie" style="color: var(--status-medium);"></i> Congestion Distribution</span>
+      <span style="font-size: 0.78rem; color: var(--text-muted);">LOW vs MEDIUM vs HIGH</span>
+    </div>
+    <div style="height: 260px; position: relative;">
+      <canvas id="chart-congestion-pie"></canvas>
+    </div>
+  </div>
+
+  <!-- Line Chart: Traffic Volume Over Time -->
+  <div class="card" style="grid-column: span 2;">
+    <div class="card-title">
+      <span><i class="fa-solid fa-chart-line" style="color: var(--accent-cyan);"></i> Traffic Density Timeline (Recent Readings)</span>
+      <span style="font-size: 0.78rem; color: var(--text-muted);">Time-series analysis</span>
+    </div>
+    <div style="height: 280px; position: relative;">
+      <canvas id="chart-traffic-timeline"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Database Logs Table -->
+<div class="card">
+  <div class="card-title">
+    <span><i class="fa-solid fa-database" style="color: var(--primary);"></i> SQLite Database Readings History</span>
+    <span style="font-size: 0.78rem; color: var(--text-muted);">Latest logged records</span>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Road Name</th>
+          <th>Vehicle Count</th>
+          <th>Density</th>
+          <th>Priority Score</th>
+          <th>Signal State</th>
+          <th>Assigned Green</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody id="logs-table-body">
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--text-muted); padding: 24px;">Loading database records...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>
+{% endblock %}

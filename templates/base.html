@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Smart Traffic Management System{% endblock %}</title>
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Main Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">
+        <i class="fa-solid fa-traffic-light" style="color: var(--primary);"></i>
+        <span>SMART</span> TRAFFIC
+      </div>
+      <div class="brand-tag">
+        <i class="fa-solid fa-microchip"></i> IoT-Ready Domain
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('dashboard') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span>
+        Dashboard
+      </a>
+      <a href="{{ url_for('simulation') }}" class="nav-item {% if active_page == 'simulation' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-sliders"></i></span>
+        Simulation
+      </a>
+      <a href="{{ url_for('analytics') }}" class="nav-item {% if active_page == 'analytics' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span>
+        Analytics
+      </a>
+      <a href="{{ url_for('architecture') }}" class="nav-item {% if active_page == 'architecture' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-diagram-project"></i></span>
+        Architecture
+      </a>
+      <a href="{{ url_for('about') }}" class="nav-item {% if active_page == 'about' %}active{% endif %}">
+        <span class="nav-icon"><i class="fa-solid fa-circle-info"></i></span>
+        About Project
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div><strong>Insight Engineers</strong></div>
+      <div style="margin-top: 4px;">Final Year Project Sprint-I</div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-wrapper">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="page-title-group">
+        <h1>{% block page_title %}Smart Traffic Management System{% endblock %}</h1>
+        <p>{% block page_subtitle %}IoT-Ready Urban Congestion Monitoring & Dynamic Signal Optimization{% endblock %}</p>
+      </div>
+
+      <div class="system-status-pill">
+        <div class="pulse-dot"></div>
+        <span>SYSTEM ONLINE (SIMULATION MODE)</span>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="content-area">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Toast Notification Helper Script -->
+  <script>
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      if (type === 'error') toast.style.borderColor = 'var(--status-high)';
+      if (type === 'success') toast.style.borderColor = 'var(--status-low)';
+      toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${message}`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.remove();
+      }, 3500);
+    }
+  </script>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
