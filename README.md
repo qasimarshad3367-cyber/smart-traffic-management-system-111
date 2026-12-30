@@ -270,5 +270,5 @@ Tests verify:
 *Answer:* We use SQLite managed via Flask-SQLAlchemy. We store `traffic_readings` (road ID, vehicle count, density, priority score, signal status, green duration, timestamp) and `signal_events` (state transitions).
 
 ## Re-engineering Project
-- Group members: Name 1 (Roll No), Name 2 (Roll No)
+- Group members: Saad Sultan (32489), Qasim Arshad (33945)
 - Original authors: Insight Engineers
