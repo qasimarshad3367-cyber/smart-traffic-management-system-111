@@ -1,8 +1,12 @@
 from config import Config
 from services.traffic_analyzer import TrafficAnalyzer
-from models.traffic import TrafficReading, SignalEvent
-from models import db
-from datetime import datetime, timezone
+from services.traffic_repository import TrafficRepository
+
+STARTUP_VEHICLES = {1: 4, 2: 2, 3: 8, 4: 1}
+RESET_VEHICLES = {1: 2, 2: 1, 3: 3, 4: 1}
+STARTUP_GREEN_SECONDS = 20
+RESET_GREEN_SECONDS = 10
+FIRST_ROAD_ID = 1
 
 class SignalOptimizer:
     """
@@ -12,18 +16,23 @@ class SignalOptimizer:
     - Executes state machine transitions: GREEN -> YELLOW (3s) -> RED -> NEXT ROAD (GREEN).
     """
 
-    def __init__(self):
+    def __init__(self, repository=None):
+        self.repository = repository or TrafficRepository()
+        self._initialise(STARTUP_VEHICLES, STARTUP_GREEN_SECONDS)
+
+    def _initialise(self, vehicle_counts: dict, green_seconds: int):
         self.roads = {
-            1: {'id': 1, 'name': Config.ROADS[1], 'vehicles': 4, 'waiting_cycles': 0},
-            2: {'id': 2, 'name': Config.ROADS[2], 'vehicles': 2, 'waiting_cycles': 0},
-            3: {'id': 3, 'name': Config.ROADS[3], 'vehicles': 8, 'waiting_cycles': 0},
-            4: {'id': 4, 'name': Config.ROADS[4], 'vehicles': 1, 'waiting_cycles': 0}
+            road_id: {'id': road_id, 'name': Config.ROADS[road_id], 'vehicles': count, 'waiting_cycles': 0}
+            for road_id, count in vehicle_counts.items()
         }
-        self.active_road_id = 1
-        self.signal_state = 'GREEN'  # GREEN, YELLOW, RED
-        self.remaining_time = 20
-        self.total_phase_duration = 20
+        self.active_road_id = FIRST_ROAD_ID
+        self._set_phase('GREEN', green_seconds)
         self.recalculate_all()
+
+    def _set_phase(self, state: str, seconds: int):
+        self.signal_state = state
+        self.remaining_time = seconds
+        self.total_phase_duration = seconds
 
     def recalculate_road(self, road_id: int):
         road = self.roads[road_id]
@@ -52,23 +61,7 @@ class SignalOptimizer:
             self.log_reading(road_id)
 
     def log_reading(self, road_id: int):
-        try:
-            road = self.roads[road_id]
-            sig_status = self.get_road_signal_status(road_id)
-            reading = TrafficReading(
-                road_id=road_id,
-                road_name=road['name'],
-                vehicle_count=road['vehicles'],
-                density_level=road['density'],
-                priority_score=road['priority'],
-                signal_state=sig_status,
-                green_time=road['green_time'],
-                timestamp=datetime.now(timezone.utc)
-            )
-            db.session.add(reading)
-            db.session.commit()
-        except Exception as e:
-            db.session.rollback()
+        self.repository.save_reading(self.roads[road_id], self.get_road_signal_status(road_id))
 
     def get_road_signal_status(self, road_id: int) -> str:
         if road_id == self.active_road_id:
@@ -77,25 +70,22 @@ class SignalOptimizer:
 
     def select_next_green_road(self) -> int:
         """
-        Selects the next road to receive green signal based on highest priority score.
-        If current road has highest priority but just finished, prioritize other waiting high-priority roads if available.
+        Selects the highest priority road. The road that is currently active is
+        skipped if the next best road has vehicles or has been waiting.
         """
         self.recalculate_all()
-        # Find candidates (excluding current road if possible, unless all others have 0 priority)
-        candidates = sorted(
+        ranked = sorted(
             self.roads.values(),
-            key=lambda r: (r['priority'], r['waiting_cycles']),
+            key=lambda road: (road['priority'], road['waiting_cycles']),
             reverse=True
         )
+        best = ranked[0]
+        if best['id'] != self.active_road_id or len(ranked) == 1:
+            return best['id']
 
-        best_road = candidates[0]
-        # If best road is currently active road and there are other roads with vehicles waiting, pick top candidate among other roads
-        if best_road['id'] == self.active_road_id and len(candidates) > 1:
-            other_candidates = [c for c in candidates if c['id'] != self.active_road_id]
-            if other_candidates and (other_candidates[0]['vehicles'] > 0 or other_candidates[0]['waiting_cycles'] > 0):
-                best_road = other_candidates[0]
-
-        return best_road['id']
+        runner_up = ranked[1]
+        has_demand = runner_up['vehicles'] > 0 or runner_up['waiting_cycles'] > 0
+        return runner_up['id'] if has_demand else best['id']
 
     def tick(self, seconds: int = 1) -> dict:
         """
@@ -106,53 +96,35 @@ class SignalOptimizer:
 
         if self.remaining_time <= 0:
             if self.signal_state == 'GREEN':
-                # Transition to YELLOW
-                prev_road = self.active_road_id
-                self.signal_state = 'YELLOW'
-                self.remaining_time = Config.YELLOW_DURATION
-                self.total_phase_duration = Config.YELLOW_DURATION
-                self._log_signal_event(prev_road, 'GREEN', 'YELLOW', Config.YELLOW_DURATION)
-
+                self._start_yellow()
             elif self.signal_state == 'YELLOW':
-                # Transition to RED & Select Next Green Road
-                prev_road = self.active_road_id
-                self._log_signal_event(prev_road, 'YELLOW', 'RED', 0)
-
-                # Increment waiting cycles for roads that did NOT get green
-                for r_id in self.roads:
-                    if r_id != prev_road:
-                        self.roads[r_id]['waiting_cycles'] += 1
-
-                # Select next green road
-                next_road_id = self.select_next_green_road()
-                self.active_road_id = next_road_id
-                self.roads[next_road_id]['waiting_cycles'] = 0  # Reset wait cycles on getting green
-                self.recalculate_all()
-
-                new_green_time = self.roads[next_road_id]['green_time']
-                self.signal_state = 'GREEN'
-                self.remaining_time = new_green_time
-                self.total_phase_duration = new_green_time
-
-                self._log_signal_event(next_road_id, 'RED', 'GREEN', new_green_time)
-                self.log_reading(next_road_id)
+                self._start_next_green()
 
         return self.get_junction_state()
 
-    def _log_signal_event(self, road_id: int, prev_state: str, new_state: str, duration: int):
-        try:
-            event = SignalEvent(
-                road_id=road_id,
-                previous_state=prev_state,
-                new_state=new_state,
-                duration=duration,
-                timestamp=datetime.now(timezone.utc)
-            )
-            db.session.add(event)
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
+    def _start_yellow(self):
+        self._set_phase('YELLOW', Config.YELLOW_DURATION)
+        self.repository.save_signal_event(self.active_road_id, 'GREEN', 'YELLOW', Config.YELLOW_DURATION)
 
+    def _start_next_green(self):
+        previous_road_id = self.active_road_id
+        self.repository.save_signal_event(previous_road_id, 'YELLOW', 'RED', 0)
+        self._increase_waiting_cycles(previous_road_id)
+
+        next_road_id = self.select_next_green_road()
+        self.active_road_id = next_road_id
+        self.roads[next_road_id]['waiting_cycles'] = 0
+        self.recalculate_all()
+
+        green_seconds = self.roads[next_road_id]['green_time']
+        self._set_phase('GREEN', green_seconds)
+        self.repository.save_signal_event(next_road_id, 'RED', 'GREEN', green_seconds)
+        self.log_reading(next_road_id)
+
+    def _increase_waiting_cycles(self, served_road_id: int):
+        for road_id, road in self.roads.items():
+            if road_id != served_road_id:
+                road['waiting_cycles'] += 1
 
     def get_junction_state(self) -> dict:
         self.recalculate_all()
@@ -180,19 +152,9 @@ class SignalOptimizer:
         }
 
     def reset_junction(self):
-        self.roads = {
-            1: {'id': 1, 'name': Config.ROADS[1], 'vehicles': 2, 'waiting_cycles': 0},
-            2: {'id': 2, 'name': Config.ROADS[2], 'vehicles': 1, 'waiting_cycles': 0},
-            3: {'id': 3, 'name': Config.ROADS[3], 'vehicles': 3, 'waiting_cycles': 0},
-            4: {'id': 4, 'name': Config.ROADS[4], 'vehicles': 1, 'waiting_cycles': 0}
-        }
-        self.active_road_id = 1
-        self.signal_state = 'GREEN'
-        self.remaining_time = 10
-        self.total_phase_duration = 10
-        self.recalculate_all()
-        for r_id in self.roads:
-            self.log_reading(r_id)
+        self._initialise(RESET_VEHICLES, RESET_GREEN_SECONDS)
+        for road_id in self.roads:
+            self.log_reading(road_id)
 
 # Singleton global instance of optimizer for in-memory live simulation
 optimizer_instance = SignalOptimizer()

@@ -1,11 +1,15 @@
 from flask import Flask, render_template, request, jsonify
 from config import Config
 from models import db
-from models.traffic import TrafficReading, SignalEvent
+from models.traffic import TrafficReading
 from services.signal_optimizer import optimizer_instance
-from services.traffic_analyzer import TrafficAnalyzer
-from datetime import datetime, timedelta, timezone
+from services.analytics_service import build_analytics
+from datetime import datetime, timezone
+import logging
 import os
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -19,6 +23,10 @@ with app.app_context():
     # Log initial seed readings if DB is empty
     if TrafficReading.query.count() == 0:
         optimizer_instance.reset_junction()
+
+def error_response(message: str, status_code: int):
+    return jsonify({'status': 'error', 'message': message}), status_code
+
 
 # -------------------------------------------------------------------
 # FRONTEND PAGE ROUTES
@@ -69,20 +77,20 @@ def update_traffic():
 
     try:
         if 'roads' in data and isinstance(data['roads'], dict):
-            for r_str, count in data['roads'].items():
-                r_id = int(r_str)
-                cnt = int(count)
-                optimizer_instance.update_road_vehicles(r_id, cnt, save_db=True)
+            for road_key, count in data['roads'].items():
+                road_id = int(road_key)
+                vehicle_count = int(count)
+                optimizer_instance.update_road_vehicles(road_id, vehicle_count, save_db=True)
         elif 'road_id' in data and 'vehicle_count' in data:
             road_id = int(data['road_id'])
             vehicle_count = int(data['vehicle_count'])
             if vehicle_count < 0:
-                return jsonify({'status': 'error', 'message': 'Vehicle count cannot be negative.'}), 400
-            if road_id not in [1, 2, 3, 4]:
-                return jsonify({'status': 'error', 'message': 'Invalid road ID. Must be 1, 2, 3, or 4.'}), 400
+                return error_response('Vehicle count cannot be negative.', 400)
+            if road_id not in Config.ROADS:
+                return error_response('Invalid road ID. Must be 1, 2, 3, or 4.', 400)
             optimizer_instance.update_road_vehicles(road_id, vehicle_count, save_db=True)
         else:
-            return jsonify({'status': 'error', 'message': 'Invalid payload format. Provide road_id and vehicle_count.'}), 400
+            return error_response('Invalid payload format. Provide road_id and vehicle_count.', 400)
 
         return jsonify({
             'status': 'success',
@@ -91,9 +99,10 @@ def update_traffic():
         })
 
     except ValueError as ve:
-        return jsonify({'status': 'error', 'message': str(ve)}), 400
+        return error_response(str(ve), 400)
     except Exception as e:
-        return jsonify({'status': 'error', 'message': f'Server error: {str(e)}'}), 500
+        logger.exception('Request failed')
+        return error_response(f'Server error: {str(e)}', 500)
 
 
 @app.route('/api/signals', methods=['GET'])
@@ -126,48 +135,11 @@ def tick_signal():
 def get_analytics():
     """Fetch database analytics: averages, max, congestion distribution, and recent logs."""
     try:
-        readings = TrafficReading.query.order_by(TrafficReading.timestamp.desc()).all()
-
-        # Compute summary per road
-        road_stats = {r_id: {'total_count': 0, 'readings_count': 0, 'max_count': 0, 'name': Config.ROADS[r_id]} for r_id in [1, 2, 3, 4]}
-        congestion_counts = {'LOW': 0, 'MEDIUM': 0, 'HIGH': 0}
-
-        for r in readings:
-            r_id = r.road_id
-            if r_id in road_stats:
-                road_stats[r_id]['total_count'] += r.vehicle_count
-                road_stats[r_id]['readings_count'] += 1
-                if r.vehicle_count > road_stats[r_id]['max_count']:
-                    road_stats[r_id]['max_count'] = r.vehicle_count
-
-            if r.density_level in congestion_counts:
-                congestion_counts[r.density_level] += 1
-
-        averages = {}
-        max_vehicles = {}
-        for r_id, stats in road_stats.items():
-            cnt = stats['readings_count']
-            avg = round(stats['total_count'] / cnt, 1) if cnt > 0 else 0.0
-            averages[stats['name']] = avg
-            max_vehicles[stats['name']] = stats['max_count']
-
-        # Get recent 30 readings for timeline line chart
-        recent_logs = [r.to_dict() for r in readings[:30]]
-
-        # Signal event metrics
-        signal_events = SignalEvent.query.order_by(SignalEvent.timestamp.desc()).limit(20).all()
-        signal_logs = [e.to_dict() for e in signal_events]
-
-        return jsonify({
-            'status': 'success',
-            'averages': averages,
-            'max_vehicles': max_vehicles,
-            'congestion_counts': congestion_counts,
-            'recent_logs': recent_logs,
-            'signal_events': signal_logs
-        })
+        analytics = build_analytics(optimizer_instance.repository)
+        return jsonify({'status': 'success', **analytics})
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        logger.exception('Analytics failed')
+        return error_response(str(e), 500)
 
 
 @app.route('/api/reset', methods=['POST'])
@@ -202,18 +174,15 @@ def iot_sensor_data():
     vehicle_count = data.get('vehicle_count')
 
     if road_id is None or vehicle_count is None:
-        return jsonify({
-            'status': 'error',
-            'message': 'Missing required fields: road_id and vehicle_count'
-        }), 400
+        return error_response('Missing required fields: road_id and vehicle_count', 400)
 
     try:
         road_id = int(road_id)
         vehicle_count = int(vehicle_count)
-        if road_id not in [1, 2, 3, 4]:
-            return jsonify({'status': 'error', 'message': 'Invalid road_id'}), 400
+        if road_id not in Config.ROADS:
+            return error_response('Invalid road_id', 400)
         if vehicle_count < 0:
-            return jsonify({'status': 'error', 'message': 'Vehicle count cannot be negative'}), 400
+            return error_response('Vehicle count cannot be negative', 400)
 
         # Process exactly like standard traffic input
         optimizer_instance.update_road_vehicles(road_id, vehicle_count, save_db=True)
@@ -231,10 +200,11 @@ def iot_sensor_data():
         }), 201
 
     except ValueError:
-        return jsonify({'status': 'error', 'message': 'Invalid integer for road_id or vehicle_count'}), 400
+        return error_response('Invalid integer for road_id or vehicle_count', 400)
     except Exception as e:
-        return jsonify({'status': 'error', 'message': str(e)}), 500
+        logger.exception('Request failed')
+        return error_response(str(e), 500)
 
 
 if __name__ == '__main__':
-    app.run(host='127.0.0.1', port=5000, debug=True)
+    app.run(host='127.0.0.1', port=5000, debug=Config.DEBUG)
